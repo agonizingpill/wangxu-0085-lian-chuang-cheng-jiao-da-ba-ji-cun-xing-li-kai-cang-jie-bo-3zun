@@ -1,5 +1,5 @@
 """Expose coach storage, timed intermediate checks, and terminal custody receipt."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 
 from core.access import allow
 from core.db import transaction
@@ -37,9 +37,13 @@ def dossier(code: str, _actor=Depends(allow())):
 
 
 @router.post("/bag-groups/{code}/timing", status_code=202)
-def estimate(code: str, _actor=Depends(allow("operator","admin"))):
+def estimate(
+    code: str,
+    _actor=Depends(allow("operator", "admin")),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
     with transaction() as conn:
-        return timing_jobs.submit(conn,code)
+        return timing_jobs.submit(conn, code, idempotency_key=idempotency_key)
 
 
 @router.post("/bag-groups/{code}/hatch", status_code=201)
